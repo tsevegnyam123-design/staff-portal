@@ -92,3 +92,15 @@ test("summary stays manager-only; employees get no cashSummary in API", () => {
     assert.ok(!employeePart.includes("cashSummary"),file);
   }
 });
+
+test("employee cash discrepancy panel displays exact bank transfer details", () => {
+  assert.match(html, /id="employeeCash"/);
+  assert.match(html, /Шилжүүлэх данс/);
+  assert.match(html, /TDB · Худалдаа, хөгжлийн банк/);
+  assert.match(html, /Цэвэгням/);
+  assert.match(html, /id="cashTransferAccount">340004000410156863/);
+  assert.match(html, /id="copyCashTransferAccount"/);
+  assert.match(js, /navigator\.clipboard\.writeText\(account\)/);
+  assert.match(html, /төлбөрийг автоматаар бүртгэхгүй/);
+  assert.ok(!html.includes('id="createQPayInvoice"'));
+});
