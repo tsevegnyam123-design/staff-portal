@@ -208,6 +208,12 @@ thead th{background:#eef4fb;color:#2b466b;position:sticky;top:0;z-index:1}
       <div class="card"><h2>Миний ажилласан ээлж</h2><div id="employeeShifts"></div></div>
       <div class="card">
         <h2>Миний кассын зөрүү</h2>
+        <div class="metric" style="margin-bottom:12px">
+          <span class="muted tiny">Бүх хугацааны кассын зөрүүний эцсийн цэвэр дүн</span>
+          <strong id="employeeCashAllTimeNet">0 ₮</strong>
+          <p class="hint">Анхны бүртгэлээс хойших бүх эерэг зөрүү, сөрөг залруулгын нийлбэр. Цалингаас автоматаар суутгах дүн эсвэл баталгаажсан өр биш.</p>
+        </div>
+        <h3>Сонгосон цалингийн сарын зөрүүний дэлгэрэнгүй</h3>
         <div id="employeeCash"></div>
         <section class="transfer-details" aria-labelledby="cashTransferTitle">
           <h3 id="cashTransferTitle">Шилжүүлэх данс</h3>
@@ -482,12 +488,13 @@ function receiptRow(label,value,total=false){
 function renderEmployee(){
   const user=state.data.user,calc=salaryCalc(user),cash=state.data.cash||[];
   const p=state.data.period;
-  const cashTotal=cash.reduce((n,x)=>n+Number(x.amount_mnt),0);
+  // Exact decimal from the server, summed across every registered date.
+  const allTimeCash=cashMoney(state.data.cashAllTimeNet??"0");
   $("employeeMetrics").innerHTML=metric("Батлагдсан ээлж",calc?calc.workedDays+" өдөр":"0 өдөр")+
     metric("Урьдчилгаа хугацааны ээлж",calc?calc.advanceWorkedDays+" өдөр":"0 өдөр")+
     metric("Сүүл цалингийн ээлж",calc?calc.finalWorkedDays+" өдөр":"0 өдөр")+
     metric("Цалингийн урьдчилсан үлдэгдэл",calc?money(calc.transfer):"Тооцоогүй")+
-    metric("Цалингийн хугацааны кассын зөрүү",money(cashTotal));
+    metric("Кассын зөрүүний эцсийн цэвэр дүн (бүх хугацаа)",allTimeCash);
   $("salary").innerHTML=!calc?'<p class="muted">Энэ цалингийн хугацаанд менежерийн баталсан ээлж байхгүй байна.</p>':
     '<div class="receipt">'+
     receiptRow("Цалин бодох хугацаа",longDate(p.from)+" – "+longDate(p.to))+
@@ -516,6 +523,7 @@ function renderEmployee(){
     s.approved?"Батлагдсан":"Батлаагүй"
   ]);
   $("employeeShifts").innerHTML=resultTable(["Огноо","Хэсэг","Ээлж","Төлөв"],shifts);
+  $("employeeCashAllTimeNet").textContent=allTimeCash;
   showCash("employeeCash",cash,false);
 }
 function render(){
