@@ -71,6 +71,13 @@ thead th{background:#eef4fb;color:#2b466b;position:sticky;top:0;z-index:1}
 .receipt{max-width:630px}.receipt-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:9px 3px;border-bottom:1px dashed #d7e0ed}
 .receipt-row strong{text-align:right;font-variant-numeric:tabular-nums}
 .receipt-row.total{font-size:17px;font-weight:800;background:#e7f7ed;color:#006939;padding:13px;border-radius:8px;margin-top:12px}
+.transfer-details{margin-top:18px;padding:16px;border:1px solid #cbdcf3;border-radius:12px;background:#f7faff}
+.transfer-details h3{margin:0 0 8px;color:#153b70}
+.transfer-info-row{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px 16px;padding:10px 0;border-bottom:1px solid #e0e9f7}
+.transfer-info-row span{color:var(--muted);font-size:13px}
+.transfer-info-row strong{text-align:right;overflow-wrap:anywhere}
+.transfer-account-row strong{font-variant-numeric:tabular-nums;font-size:18px;letter-spacing:.2px;color:#0952ba}
+.transfer-details .actions{margin-top:12px}
 .cash-positive{color:#b42318;font-weight:700}
 .cash-negative{color:#08774c;font-weight:700}
 .cash-zero{color:#64748b}
@@ -199,7 +206,22 @@ thead th{background:#eef4fb;color:#2b466b;position:sticky;top:0;z-index:1}
       <div class="summary-grid" id="employeeMetrics"></div>
       <div class="card"><h2>Миний цалин — урьдчилсан тооцоо</h2><p class="hint">Өмнөх сарын 26-наас энэ сарын 25-ны батлагдсан ээлжээр бодно. SOP, KPI, бусад суутгал болон бодит цалингийн хуудсаар тохируулагдах дүн ороогүй.</p><div id="salary"></div></div>
       <div class="card"><h2>Миний ажилласан ээлж</h2><div id="employeeShifts"></div></div>
-      <div class="card"><h2>Миний кассын зөрүү</h2><div id="employeeCash"></div></div>
+      <div class="card">
+        <h2>Миний кассын зөрүү</h2>
+        <div id="employeeCash"></div>
+        <section class="transfer-details" aria-labelledby="cashTransferTitle">
+          <h3 id="cashTransferTitle">Шилжүүлэх данс</h3>
+          <p class="hint">Кассын зөрүүний төлбөрийг хийхээр тохиролцсон бол дараах данс руу банкныхаа апп-аас шилжүүлнэ үү.</p>
+          <div class="transfer-info-row"><span>Банк</span><strong>TDB · Худалдаа, хөгжлийн банк</strong></div>
+          <div class="transfer-info-row"><span>Хүлээн авагч</span><strong>Цэвэгням</strong></div>
+          <div class="transfer-info-row transfer-account-row"><span>Дансны дугаар</span><strong id="cashTransferAccount">340004000410156863</strong></div>
+          <div class="actions">
+            <button id="copyCashTransferAccount" type="button" aria-label="Дансны дугаар хуулах">Дансны дугаар хуулах</button>
+            <span id="copyCashTransferFeedback" role="status" aria-live="polite" class="hint"></span>
+          </div>
+          <p class="hint">Шилжүүлэхийн өмнө банкны апп дээр хүлээн авагчийн нэр, дансны дугаар болон дүнгээ нягтална уу. Энэ хэсэг гүйлгээ хийхгүй, төлбөрийг автоматаар бүртгэхгүй.</p>
+        </section>
+      </div>
     </section>
   </section>
 </main>
@@ -605,6 +627,23 @@ $("attendanceOpen").addEventListener("click",async()=>{
 $("attendanceClose").addEventListener("click",()=>{$("attendancePanel").hidden=true;});
 $("clockIn").addEventListener("click",()=>submitAttendance("in",$("clockIn")));
 $("clockOut").addEventListener("click",()=>submitAttendance("out",$("clockOut")));
+$("copyCashTransferAccount").addEventListener("click",async()=>{
+  const account=$("cashTransferAccount").textContent.trim();
+  const feedback=$("copyCashTransferFeedback");
+  feedback.className="hint";feedback.textContent="";
+  try{
+    if(navigator.clipboard?.writeText){
+      await navigator.clipboard.writeText(account);
+    }else{
+      // Secure contexts generally have Clipboard API; use an explicit visible fallback.
+      window.prompt("Дансны дугаарыг хуулна уу:",account);
+      return;
+    }
+    feedback.className="success";feedback.textContent="Дансны дугаар хуулагдлаа.";
+  }catch(_){
+    window.prompt("Дансны дугаарыг хуулна уу:",account);
+  }
+});
 $("logoutBtn").addEventListener("click",async()=>{
   try{await api("logout",{});}finally{showLogin();$("loginPin").value="";}
 });
