@@ -111,7 +111,8 @@ test("employee lifetime cash balance remains independent from selected payroll m
     assert.match(dashboard,/portal_v2_employee_cash_balance/);
     assert.match(dashboard,/p_employee_code:user\.employee_code/);
     assert.match(dashboard,/cashAllTimeNet/);
-    assert.ok(!dashboard.slice(dashboard.indexOf('if (user.access_role === "manager")'),dashboard.indexOf('const \[shifts, cash, cashAllTimeNet\]')).includes("cashAllTimeNet"));
+    const managerSection=dashboard.slice(dashboard.indexOf('if (user.access_role === "manager")'),dashboard.indexOf('  const [shifts, cash, cashAllTimeNet]'));
+    assert.ok(!managerSection.includes("cashAllTimeNet"));
   }
 });
 
