@@ -88,8 +88,31 @@ test("summary stays manager-only; employees get no cashSummary in API", () => {
     const dashboard=api.slice(from,to);
     assert.ok(dashboard.includes('if (user.access_role === "manager")'),file);
     assert.match(dashboard,/portal_v2_cash_summary/,file);
-    const employeePart=dashboard.slice(dashboard.indexOf("  const [shifts, cash] = await Promise.all(["));
+    const employeePart=dashboard.slice(dashboard.indexOf("  const [shifts, cash, cashAllTimeNet] = await Promise.all(["));
     assert.ok(!employeePart.includes("cashSummary"),file);
+    assert.match(employeePart,/portal_v2_employee_cash_balance/);
+  }
+});
+
+test("employee lifetime cash balance remains independent from selected payroll month", () => {
+  assert.match(html,/id="employeeCashAllTimeNet"/);
+  assert.match(html,/Кассын зөрүүний эцсийн цэвэр дүн \(бүх хугацаа\)/);
+  assert.match(html,/Сонгосон цалингийн сарын зөрүүний дэлгэрэнгүй/);
+  assert.match(js,/cashMoney\(state\.data\.cashAllTimeNet\?\?"0"\)/);
+  assert.match(js,/\$\("employeeCashAllTimeNet"\)\.textContent=allTimeCash/);
+  const sql=readFileSync("database/portal_v2_employee_cash_balance.sql","utf8");
+  assert.match(sql,/coalesce\(sum\(c\.amount_mnt\),0\)::text/);
+  assert.match(sql,/where c\.employee_code=p_employee_code/);
+  assert.ok(!sql.includes("p_from")&&!sql.includes("p_to"));
+  assert.match(sql,/revoke all on function public\.portal_v2_employee_cash_balance/);
+  for(const file of ["api/portal.js","supabase/functions/portal/index.ts"]) {
+    const edge=readFileSync(file,"utf8");
+    const dashboard=edge.slice(edge.indexOf("async function dashboard(user, month) {"),edge.indexOf("async function handler(",edge.indexOf("async function dashboard(user, month) {")));
+    assert.match(dashboard,/portal_v2_employee_cash_balance/);
+    assert.match(dashboard,/p_employee_code:user\.employee_code/);
+    assert.match(dashboard,/cashAllTimeNet/);
+    const managerSection=dashboard.slice(dashboard.indexOf('if (user.access_role === "manager")'),dashboard.indexOf('  const [shifts, cash, cashAllTimeNet]'));
+    assert.ok(!managerSection.includes("cashAllTimeNet"));
   }
 });
 
