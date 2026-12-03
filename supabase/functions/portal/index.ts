@@ -172,11 +172,13 @@ async function dashboard(user, month) {
     ]);
     return { user, staff, shifts, cash, cashSummary, month, period: range };
   }
-  const [shifts, cash] = await Promise.all([
+  const [shifts, cash, cashAllTimeNet] = await Promise.all([
     db("GET", "/rest/v1/portal_v2_shifts?select=employee_code,work_date,shift_kind,approved&employee_code=eq." + q(user.employee_code) + "&work_date=gte." + range.from + "&work_date=lt." + range.next + "&order=work_date.asc"),
-    db("GET", "/rest/v1/portal_v2_cash?select=id,employee_code,business_date,amount_mnt,explanation,created_at&employee_code=eq." + q(user.employee_code) + "&business_date=gte." + range.from + "&business_date=lt." + range.next + "&order=created_at.desc")
+    db("GET", "/rest/v1/portal_v2_cash?select=id,employee_code,business_date,amount_mnt,explanation,created_at&employee_code=eq." + q(user.employee_code) + "&business_date=gte." + range.from + "&business_date=lt." + range.next + "&order=created_at.desc"),
+    // Lifetime ledger sum, scoped to the session's own employee code (not the selected month).
+    db("POST", "/rest/v1/rpc/portal_v2_employee_cash_balance", {p_employee_code:user.employee_code})
   ]);
-  return { user, staff: [], shifts, cash, month, period: range };
+  return { user, staff: [], shifts, cash, cashAllTimeNet, month, period: range };
 }
 
 
