@@ -1,5 +1,5 @@
--- Runs every 5 minutes; timestamps are applied as the exact next 01:00
--- Asia/Ulaanbaatar cutoff, not the scheduler execution time.
+-- Runs every 5 minutes. Each open entry's effective cutoff is
+-- its own check-in timestamp + 24 hours, not the cron execution time.
 create extension if not exists pg_cron with schema pg_catalog;
 select cron.schedule(
   'staff-portal-attendance-auto-close',
