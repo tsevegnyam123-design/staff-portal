@@ -42,8 +42,8 @@ revoke all on public.portal_v2_attendance_sites,
   public.portal_v2_attendance from anon, authenticated;
 revoke all on sequence public.portal_v2_attendance_id_seq from anon, authenticated;
 
--- Make all expired "open" shifts visibly invalid at exactly the next 01:00
--- in Asia/Ulaanbaatar. Their duration does NOT count as confirmed work.
+-- Mark open attendance as missing checkout 24 hours after its check-in.
+-- The synthetic cutoff timestamp is NOT counted as confirmed worked time.
 create or replace function public.portal_v2_attendance_auto_close()
 returns integer language plpgsql security invoker set search_path=''
 as $$
@@ -133,8 +133,7 @@ begin
       raise exception 'You have already checked in';
     end if;
     local_work_date := (submitted_at at time zone 'Asia/Ulaanbaatar')::date;
-    cutoff_at := ((local_work_date + 1)::timestamp + interval '1 hour')
-      at time zone 'Asia/Ulaanbaatar';
+    cutoff_at := submitted_at + interval '24 hours';
     insert into public.portal_v2_attendance
       (employee_code,work_date,check_in_at,auto_due_at,status,check_in_accuracy_m)
     values (p_employee,local_work_date,submitted_at,cutoff_at,'open',p_accuracy)
