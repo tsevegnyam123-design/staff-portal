@@ -38,7 +38,7 @@ test("payroll cycles follow the 26th–25th across years",()=>{
   });
 });
 
-test("employee Google Sheet shows next-day 01:00 closure as NOT a worked shift",()=>{
+test("historical auto-missing-out entry remains non-payable",()=>{
   const row=scriptFns.rowFromAttendance_({
     id:17,work_date:"2026-11-23",
     check_in_at:"2026-11-23T08:00:00Z",check_out_at:"2026-11-23T17:00:00Z",
@@ -216,6 +216,45 @@ test("Google Sheet keeps H record IDs and exports device data to I and J separat
     ...open,status:"auto_missing_out",check_out_at:"2026-11-28T17:00:00Z"
   });
   assert.equal(invalid[9],"—","auto cutoff is not a real device checkout");
+});
+
+test("all check-in RPCs set deadline to exact check-in + 24 hours",()=>{
+  const migration=readFileSync("database/portal_v2_attendance_24h_cutoff.sql","utf8");
+  for(const file of ["database/portal_v2_attendance.sql",
+    "database/portal_v2_attendance_wifi.sql",
+    "database/portal_v2_attendance_devices.sql"]){
+    const source=readFileSync(file,"utf8");
+    assert.match(source,/cutoff_at := submitted_at \+ interval '24 hours'/,file);
+    assert.ok(!source.includes("((local_work_date + 1)::timestamp + interval '1 hour')"),file);
+  }
+  for(const name of ["portal_v2_attendance_clock(","portal_v2_attendance_clock_wifi(",
+    "portal_v2_attendance_clock_wifi_device("]){
+    assert.ok(migration.includes("create or replace function public."+name),name);
+  }
+  assert.match(migration,/update public\.portal_v2_attendance/);
+  assert.match(migration,/set auto_due_at = check_in_at \+ interval '24 hours'/);
+  assert.match(migration,/where status = 'open'/);
+  assert.match(migration,/auto_due_at is distinct from check_in_at \+ interval '24 hours'/);
+  const cron=readFileSync("database/portal_v2_attendance_cron.sql","utf8");
+  assert.match(cron,/\*\/5 \* \* \* \*/);
+  assert.match(cron,/portal_v2_attendance_auto_close/);
+  assert.match(sql,/where status='open' and auto_due_at <= now\(\)/);
+  assert.match(sql,/set check_out_at=auto_due_at/);
+});
+
+test("24-hour deadline is check-in relative across midnight and night shifts",()=>{
+  for(const [when,deadline] of [
+    ["2026-12-05T15:32:03.302Z","2026-12-06T15:32:03.302Z"],
+    ["2026-12-05T15:45:00.000Z","2026-12-06T15:45:00.000Z"],
+    ["2026-12-31T23:30:00.000Z","2027-01-01T23:30:00.000Z"]
+  ]){
+    const cutoff=new Date(new Date(when).getTime()+24*3600*1000).toISOString();
+    assert.equal(cutoff,deadline);
+  }
+  const edge=readFileSync("supabase/functions/portal/index.ts","utf8");
+  assert.ok(!edge.includes("01:00 цаг өнгөрсөн"));
+  assert.match(edge,/24 цаг өнгөрсөн/);
+  assert.match(html,/Ирсэн.*24 цагийн дотор.*Явсан/);
 });
 
 test("private Sheets export requires server configured long-lived secret",()=>{
