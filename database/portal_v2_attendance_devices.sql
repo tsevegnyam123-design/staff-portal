@@ -40,8 +40,7 @@ begin
   if p_action='in' then
     if current_row.id is not null then raise exception 'You have already checked in'; end if;
     local_work_date := (submitted_at at time zone 'Asia/Ulaanbaatar')::date;
-    cutoff_at := ((local_work_date + 1)::timestamp + interval '1 hour')
-      at time zone 'Asia/Ulaanbaatar';
+    cutoff_at := submitted_at + interval '24 hours';
     insert into public.portal_v2_attendance
       (employee_code,work_date,check_in_at,auto_due_at,status,check_in_device)
     values (p_employee,local_work_date,submitted_at,cutoff_at,'open',p_device)
