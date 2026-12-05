@@ -114,7 +114,7 @@ async function db(method, path, payload, extras = {}) {
         ["Branch location has not been configured",409,"Менежер салбарын ирцийн байршлыг хараахан тохируулаагүй."],
         ["You have already checked in",409,"Ирсэн цаг өмнө нь бүртгэгдсэн байна."],
         ["No active check-in found",409,"Нээлттэй ирц байхгүй байна."],
-        ["Checkout cutoff passed",409,"01:00 цаг өнгөрсөн тул бүртгэл 'Явсан дараагүй' төлөвтэй болсон."]
+        ["Checkout cutoff passed",409,"Ирсэн цагаас хойш 24 цаг өнгөрсөн тул бүртгэл 'Явсан дараагүй' төлөвтэй болсон."]
       ].find(x=>message.includes(x[0]));
       if(known) fail(known[1],known[2]);
     }
