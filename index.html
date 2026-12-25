@@ -159,7 +159,7 @@ thead th{background:#eef4fb;color:#2b466b;position:sticky;top:0;z-index:1}
             <div class="field"><label for="newRole">Албан тушаал</label><select id="newRole"><option value="Staff">Staff</option><option value="SL">SL</option><option value="BM">BM</option></select></div>
             <div class="field"><label for="newLevel">Level</label><select id="newLevel"></select></div>
             <div class="field"><label for="newPin">Анхны 4 оронтой PIN</label><input id="newPin" type="password" inputmode="numeric" autocomplete="new-password" pattern="[0-9]{4}" minlength="4" maxlength="4" required></div>
-            <div class="field"><label>Салбар</label><input id="newBranch" readonly></div>
+            <div class="field"><label for="newBranch">Салбарын нэр</label><input id="newBranch" maxlength="50" readonly required placeholder="Салбарын нэр"></div>
             <div class="field"><label>&nbsp;</label><button class="primary" type="submit">Ажилтан бүртгэх</button></div>
           </form>
         </div>
@@ -476,7 +476,7 @@ function renderCashBalances(){
 }
 
 function renderManager(){
-  $("newBranch").value=state.data.user.branch_code;
+  if($("newRole").value!=="BM")$("newBranch").value=state.data.user.branch_code;
   selectEmployees("resetCode");selectEmployees("cashCode");
   showTabs();schedule();staffSummary();
   showCash("managerCash",state.data.cash||[],true);
@@ -616,6 +616,16 @@ function updateLevels(){
  const role=$("newRole").value;
  const choices=Object.keys(roles[role].levels);
  $("newLevel").innerHTML=choices.map(n=>'<option value="'+n+'">Level '+n+'</option>').join("");
+ const branch=$("newBranch");
+ const isBM=role==="BM";
+ branch.readOnly=!isBM;
+ branch.placeholder=isBM?"Жишээ: Нарны Титэм":"Таны салбар";
+ if(isBM){
+   if(!branch.dataset.bmEdited)branch.value="";
+ }else{
+   branch.value=state.data?.user?.branch_code||"";
+   delete branch.dataset.bmEdited;
+ }
 }
 $("loginForm").addEventListener("submit",async e=>{
   e.preventDefault();const btn=e.submitter;loading(btn,true);loginStatus("");
@@ -662,13 +672,23 @@ document.querySelectorAll("[data-tab]").forEach(button=>button.addEventListener(
   if(state.tab==="location")loadAttendance().catch(e=>status(e.message,"error"));
 }));
 $("newRole").addEventListener("change",updateLevels);
+$("newBranch").addEventListener("input",()=>{
+  if($("newRole").value==="BM")$("newBranch").dataset.bmEdited="1";
+});
 $("registerForm").addEventListener("submit",async e=>{
   e.preventDefault();const btn=e.submitter;loading(btn,true);
   try{
+    const role=$("newRole").value;
+    const branch=$("newBranch").value.trim();
+    if(role==="BM" && (!branch || branch.length>50)){
+      throw new Error("BM бүртгэхийн тулд салбарын нэрээ бичнэ үү.");
+    }
     await api("createEmployee",{code:$("newCode").value.trim(),pin:$("newPin").value,
-      name:$("newName").value.trim(),role:$("newRole").value,level:Number($("newLevel").value)});
+      name:$("newName").value.trim(),role,level:Number($("newLevel").value),
+      branch:role==="BM"?branch:undefined});
     $("newPin").value="";$("newCode").value="";$("newName").value="";
-    await loadData(false);status("Ажилтан амжилттай бүртгэгдлээ.");
+    if(role==="BM"){$("newBranch").value="";delete $("newBranch").dataset.bmEdited;}
+    await loadData(false);status(role==="BM"?"BM салбарын менежер амжилттай бүртгэгдлээ.":"Ажилтан амжилттай бүртгэгдлээ.");
   }catch(error){status(error.message,"error");}finally{loading(btn,false);}
 });
 $("resetForm").addEventListener("submit",async e=>{
