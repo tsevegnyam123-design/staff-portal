@@ -229,10 +229,20 @@ export default async function handler(req, res) {
       ensure(codePattern.test(code) && pinPattern.test(pin) &&
         name.length >= 1 && name.length <= 120 &&
         allowedRoles[role]?.includes(level), 400, "Ажилтны бүртгэл буруу байна.");
-      await db("POST", "/rest/v1/rpc/portal_v2_create_employee", {
-        p_code: code, p_pin: pin, p_name: name,
-        p_branch: user.branch_code, p_salary_role: role, p_level: level
-      });
+      if (role === "BM") {
+        const branch=String(data.branch || "").trim();
+        ensure(branch.length >= 1 && branch.length <= 50,400,
+          "BM-ийн салбарын нэрийг 1–50 тэмдэгтээр бичнэ үү.");
+        await db("POST", "/rest/v1/rpc/portal_v2_create_branch_manager", {
+          p_creator: user.employee_code,p_code:code,p_pin:pin,
+          p_name:name,p_branch:branch,p_level:level
+        });
+      } else {
+        await db("POST", "/rest/v1/rpc/portal_v2_create_employee", {
+          p_code:code,p_pin:pin,p_name:name,
+          p_branch:user.branch_code,p_salary_role:role,p_level:level
+        });
+      }
       return res.status(201).json({ ok: true });
     }
 
